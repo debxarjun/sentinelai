@@ -1,0 +1,41 @@
+databases:
+  - name: sentinelai-db
+    databaseName: sentinelai
+    user: sentinelai
+    plan: free
+    region: ohio
+
+services:
+  - type: web
+    name: sentinelai-api
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sentinelai-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
+      - key: CORS_ORIGIN_REGEX
+        value: 'https://([a-z0-9-]+\.)*vercel\.app'
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@sentinelai.local
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+      - key: SIMULATION_ENABLED
+        value: "true"
+      - key: SIMULATION_INTERVAL_SECONDS
+        value: "5"
+      - key: TRAINED_MODELS_DIRECTORY
+        value: /tmp/trained_models

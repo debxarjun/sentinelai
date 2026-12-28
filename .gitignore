@@ -1,0 +1,25 @@
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+work/
+
+# Node.js
+frontend/node_modules/
+frontend/.next/
+
+# Runtime data and trained artifacts
+datasets/*.csv
+!datasets/README.md
+trained_models/*
+!trained_models/.gitkeep
+
+# Operating-system files
+.DS_Store
+Thumbs.db

@@ -71,4 +71,3 @@ reviewed with `GET /api/v1/alerts`.
 - `docs/api-design.md` — API surface and conventions
 - `docs/ml-pipeline.md` — model training and serving design
 - `docs/roadmap.md` — phased implementation plan
-
