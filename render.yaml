@@ -12,7 +12,7 @@ services:
     plan: free
     region: ohio
     dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
+    dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
       - key: DATABASE_URL
@@ -39,3 +39,4 @@ services:
         value: "5"
       - key: TRAINED_MODELS_DIRECTORY
         value: /tmp/trained_models
+
