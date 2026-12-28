@@ -15,6 +15,7 @@ export type Telemetry = {
   vibration_mm_s: number;
   pressure_bar: number;
   rpm: number;
+  operating_state: string;
   recorded_at: string;
   source: string;
 };
@@ -64,3 +65,4 @@ export async function login(email: string, password: string): Promise<string> {
   const body = (await response.json()) as { access_token: string };
   return body.access_token;
 }
+
