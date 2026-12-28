@@ -14,7 +14,9 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://sentinelai:change-this-local-password@db:5432/sentinelai}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-development-only-secret-change-me}
@@ -36,7 +38,10 @@ services:
       - ./trained_models:/app/trained_models
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
     depends_on:
@@ -46,3 +51,4 @@ services:
 
 volumes:
   postgres_data:
+

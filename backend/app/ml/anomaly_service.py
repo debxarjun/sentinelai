@@ -23,6 +23,27 @@ class AnomalyService:
         self.model_path = self.models_directory / "isolation_forest.joblib"
         self.report_path = self.models_directory / "isolation_forest_report.json"
 
+    def is_trained(self) -> bool:
+        return self.model_path.is_file() and self.report_path.is_file()
+
+    def ensure_trained(self, database_session: Session, baseline_machine_code: str = "M-001") -> dict | None:
+        if self.is_trained():
+            return self.get_report()
+        machine = database_session.scalar(select(Machine).where(Machine.machine_code == baseline_machine_code))
+        if machine is None:
+            return None
+        reading_ids = list(
+            database_session.scalars(
+                select(SensorReading.id).where(SensorReading.machine_id == machine.id).limit(20)
+            )
+        )
+        if len(reading_ids) < 20:
+            return None
+        try:
+            return self.train(database_session, baseline_machine_code)
+        except ValueError:
+            return None
+
     def train(self, database_session: Session, baseline_machine_code: str) -> dict:
         machine = database_session.scalar(select(Machine).where(Machine.machine_code == baseline_machine_code))
         if machine is None:
@@ -120,3 +141,4 @@ class AnomalyService:
                 sensor_snapshot=snapshot,
             )
         )
+

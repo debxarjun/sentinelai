@@ -61,6 +61,18 @@ class ModelService:
     def _dataset_hash(dataset_path: Path) -> str:
         return hashlib.sha256(dataset_path.read_bytes()).hexdigest()
 
+    def ensure_default_model(self, dataset_name: str = "ai4i2020.csv") -> TrainingReport:
+        dataset_path = self._resolve_dataset(dataset_name)
+        dataset_sha256 = self._dataset_hash(dataset_path)
+        report = self.get_report()
+        if (
+            self.model_path.is_file()
+            and report is not None
+            and report.get("dataset_sha256") == dataset_sha256
+        ):
+            return TrainingReport(**report)
+        return self.train(dataset_name)
+
     def train(self, dataset_name: str, target_column: str = "Machine failure") -> TrainingReport:
         dataset_path = self._resolve_dataset(dataset_name)
         dataframe = pd.read_csv(dataset_path)
@@ -142,3 +154,4 @@ class ModelService:
         ]
         uncertainty = float(pd.Series(tree_probabilities).std(ddof=0))
         return probability, uncertainty, artifact["report"]["model_version"]
+

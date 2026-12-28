@@ -37,6 +37,43 @@ export type SimulationStatus = {
   machine_profiles: Record<string, string>;
 };
 
+export type FailureFeatures = {
+  air_temperature_k: number;
+  process_temperature_k: number;
+  rotational_speed_rpm: number;
+  torque_nm: number;
+  tool_wear_min: number;
+};
+
+export type FailurePrediction = {
+  failure_probability: number;
+  uncertainty_stddev: number;
+  model_version: string;
+  note: string;
+};
+
+export type FailureModelStatus = {
+  trained: boolean;
+  report: {
+    model_version: string;
+    trained_at: string;
+    dataset_name: string;
+    sample_count: number;
+    positive_samples: number;
+    metrics: { precision: number; recall: number; roc_auc: number };
+  } | null;
+};
+
+export type AnomalyDetectorStatus = {
+  trained: boolean;
+  report: {
+    detector_version: string;
+    trained_at: string;
+    baseline_machine_code: string;
+    baseline_reading_count: number;
+  } | null;
+};
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 export async function apiRequest<T>(path: string, token: string, init?: RequestInit): Promise<T> {

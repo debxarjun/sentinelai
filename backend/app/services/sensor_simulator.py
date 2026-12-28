@@ -72,6 +72,8 @@ class SensorSimulator:
                     )
                     database_session.add(reading)
                     database_session.flush()
+                    if machine.machine_code == "M-001":
+                        self.anomaly_service.ensure_trained(database_session, machine.machine_code)
                     self.anomaly_service.evaluate_reading(database_session, reading.id)
                     await websocket_manager.broadcast_telemetry(machine.id, jsonable_encoder(reading))
                 database_session.commit()
@@ -80,3 +82,4 @@ class SensorSimulator:
 
     def stop(self) -> None:
         self.state.running = False
+

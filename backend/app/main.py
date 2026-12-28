@@ -10,7 +10,7 @@ from app.database import SessionLocal
 from app.routes.auth import router as auth_router
 from app.routes.health import router as health_router
 from app.routes.machines import router as machines_router
-from app.routes.ml import router as ml_router
+from app.routes.ml import model_service, router as ml_router
 from app.routes.anomalies import anomaly_service, router as anomalies_router
 from app.routes.realtime import router as realtime_router
 from app.routes.simulation import create_simulation_router
@@ -25,6 +25,17 @@ sensor_simulator = SensorSimulator(settings.simulation_interval_seconds, anomaly
 async def lifespan(_: FastAPI):
     with SessionLocal() as database_session:
         seed_roles_and_admin(database_session)
+        report = model_service.ensure_default_model()
+        logging.getLogger(__name__).info(
+            "Failure risk model %s ready with %s training rows", report.model_version, report.sample_count
+        )
+        anomaly_report = anomaly_service.ensure_trained(database_session)
+        if anomaly_report is not None:
+            logging.getLogger(__name__).info(
+                "Anomaly detector %s ready with %s baseline readings",
+                anomaly_report["detector_version"],
+                anomaly_report["baseline_reading_count"],
+            )
     simulation_task = None
     if settings.simulation_enabled:
         simulation_task = asyncio.create_task(sensor_simulator.run())
@@ -63,3 +74,4 @@ app.include_router(ml_router, prefix=settings.api_v1_prefix)
 app.include_router(anomalies_router, prefix=settings.api_v1_prefix)
 app.include_router(create_simulation_router(sensor_simulator), prefix=settings.api_v1_prefix)
 app.include_router(realtime_router)
+

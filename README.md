@@ -1,73 +1,82 @@
 # SentinelAI
 
-SentinelAI is an industrial predictive-maintenance platform for simulated and future IoT-connected machine fleets. It pairs a Next.js dashboard with a FastAPI service, PostgreSQL, real-time updates, anomaly detection, and an auditable AI maintenance copilot.
+SentinelAI is a predictive-maintenance demo for a simulated industrial fleet. It combines a FastAPI and PostgreSQL backend with a Next.js command-center dashboard. The demo streams simulated sensor readings, estimates failure risk from process measurements, detects unusual telemetry, and raises reviewable alerts.
 
-## Phase 1 status
+## Five-phase status
 
-This repository contains the foundational architecture, database/API design, Docker Compose environment, and a runnable FastAPI service. Subsequent phases add authentication, simulation, ML, dashboard modules, and RAG.
+| Phase | Status | What is included |
+| --- | --- | --- |
+| 1. Foundation | Complete | FastAPI, PostgreSQL, migrations, Docker Compose, configuration, and health endpoint. |
+| 2. Identity and APIs | Complete | Bearer-token login, role-aware machine and telemetry APIs, and seeded demo assets. |
+| 3. Live simulation | Complete | Six simulated machines, periodic sensor readings, status endpoint, and WebSocket telemetry. |
+| 4. Failure prediction | Complete | Bundled UCI AI4I 2020 dataset, automatically trained Random Forest, model report, prediction API, and dashboard risk form. |
+| 5. Anomaly detection and alerts | Complete | Isolation Forest trained from the M-001 baseline, automatic scoring of incoming telemetry, persisted anomalies, and an alert queue in the dashboard. |
+
+The fleet and AI4I training data are explicitly simulated. The failure score is a model estimate for demonstration and decision support; it is not a guaranteed failure prediction or remaining-useful-life estimate.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set strong secrets.
-2. Run `docker compose up --build`.
-3. Open `http://localhost:8000/docs` for the API.
+1. Copy `.env.example` to `.env` and set a strong `JWT_SECRET_KEY`, database password, and `BOOTSTRAP_ADMIN_PASSWORD`.
+2. From the repository root, run `docker compose up --build`.
+3. Open the dashboard at `http://localhost:3000` and the API docs at `http://localhost:8000/docs`.
 
-The health endpoint is available at `GET http://localhost:8000/api/v1/health`.
+The backend health check is `GET http://localhost:8000/api/v1/health`. The app seeds six simulated machines. The admin email and password are controlled by `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in `.env`.
+
+On startup, the backend trains the Phase 4 model from the bundled dataset if the model is missing or the dataset changed. Phase 5 trains after at least 20 simulator readings from M-001 are available. Models are saved to `TRAINED_MODELS_DIRECTORY`.
+
+## Phase 2: sign-in and API workflow
+
+1. In Swagger at `/docs`, authorize with the configured admin email and password. The token endpoint is `POST /api/v1/auth/token`.
+2. Create and inspect assets with `POST /api/v1/machines` and `GET /api/v1/machines`.
+3. Submit readings with `POST /api/v1/machines/{machine_id}/telemetry` or let the simulator populate readings.
+4. Read telemetry with `GET /api/v1/machines/{machine_id}/telemetry`.
+
+The seeded administrator can create machines and readings. Keep the generated or configured credentials private, and replace the password before sharing a deployment.
+
+## Phase 3: simulator and live telemetry
+
+The simulator writes a reading for each of six demo machines every five seconds. Its profiles include normal operation and changing temperature, vibration, pressure, and RPM. All generated data is marked as simulator data.
+
+- Status: `GET /api/v1/simulation/status`
+- Fleet stream: `ws://localhost:8000/ws/dashboard?token=<access-token>`
+- One machine stream: `ws://localhost:8000/ws/machines/{machine_id}?token=<access-token>`
+
+The dashboard's Overview, Machine Monitoring, and Live Intelligence screens display fleet status, charts, and recent readings.
+
+## Phase 4: failure risk
+
+The backend bundles `datasets/ai4i2020.csv`, the [UCI AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset). The dataset has 10,000 synthetic records and is distributed under CC BY 4.0 with attribution. Citation: Matzka, S. (2020), [DOI 10.24432/C5HS5C](https://doi.org/10.24432/C5HS5C). See `datasets/README.md` for attribution.
+
+At startup, the backend fits a Random Forest on air temperature, process temperature, rotational speed, torque, and tool wear. It saves an evaluation report and dataset fingerprint with the model. The dashboard's **Failure Risk** screen accepts these five measurements and displays a failure probability and tree-spread uncertainty.
+
+- Model state and evaluation report: `GET /api/v1/ml/models/latest`
+- Estimate: `POST /api/v1/ml/predict`
+- Optional administrator retraining: `POST /api/v1/ml/train`
+
+The API prediction includes a note that the result is an estimate, not a guarantee or useful-life calculation. For reproducibility, the report includes the dataset SHA-256 and evaluation metrics.
+
+## Phase 5: anomaly detection and alerts
+
+The Isolation Forest uses four telemetry fields: temperature, vibration, pressure, and RPM. It learns a baseline from the first 20 M-001 readings, then scores new simulator readings. Detected anomalies are stored and can create one active alert per machine condition. The dashboard's **Alerts** screen shows detector state and open alerts.
+
+- Detector state: `GET /api/v1/anomaly-detector/status`
+- Anomalies: `GET /api/v1/anomalies`
+- Open alerts: `GET /api/v1/alerts?status=open`
+- Optional administrator retraining: `POST /api/v1/anomaly-detector/train`
+
+The simulator starts only after app startup. On a fresh database, wait about two minutes for 20 M-001 samples; detector training then happens automatically. If the detector flags a later reading, the alert queue updates on its next refresh.
 
 ## Deployment
 
-The Next.js dashboard is deployed from the `frontend` directory on Vercel. Set
-`NEXT_PUBLIC_API_URL` in Vercel to the public backend URL with its `/api/v1` suffix. The FastAPI,
-PostgreSQL, simulator, and ML services require a Docker-capable backend host such as Render,
-Railway, Fly.io, or a cloud VM; they cannot run as a persistent Docker Compose stack on Vercel.
-Update the backend `CORS_ORIGINS` to the resulting Vercel URL before production use.
+The Next.js dashboard is deployed on Vercel. Set `NEXT_PUBLIC_API_URL` to the public backend URL followed by `/api/v1`. The `render.yaml` blueprint defines the Docker API and PostgreSQL services. Its Docker build context includes the repository root so the backend image can access the bundled dataset.
 
-`render.yaml` defines a no-cost demo backend. Render's free web service sleeps after 15 minutes of
-inactivity and has ephemeral files; its free PostgreSQL expires after 30 days. Upgrade those services
-before using the hosted demo for durable data or continuous operations.
+The configured Render free service sleeps after inactivity and has ephemeral model files; the backend rebuilds missing models at startup. The free PostgreSQL database is temporary and expires under Render's free-tier retention limits. Use persistent paid services before relying on this demo for durable data or continuous operations. Set the backend CORS origin to the Vercel site before using the hosted dashboard.
 
-## Phase 2 API workflow
+## Project references
 
-On first startup, migrations run and create the roles plus a development administrator. Change
-`BOOTSTRAP_ADMIN_PASSWORD` in `.env` before any non-local use.
+- `docs/architecture.md` — services and boundaries
+- `docs/database-schema.md` — PostgreSQL schema
+- `docs/api-design.md` — API surface
+- `docs/ml-pipeline.md` — prediction and model-serving design
+- `docs/roadmap.md` — longer-term work beyond the five phases above
 
-1. Use `POST /api/v1/auth/token` with the configured administrator email as `username` and its
-   password to obtain a bearer token.
-2. Authorize in `/docs`, then create machines through `POST /api/v1/machines`.
-3. Add clearly labelled simulator telemetry through `POST /api/v1/machines/{machine_id}/telemetry`.
-4. All signed-in roles can retrieve machines and telemetry; only administrators and maintenance
-   managers can create machines or telemetry.
-
-## Phase 3 simulation
-
-The application seeds six machines and begins writing readings labelled `source: simulator` every
-five seconds. The profiles cover normal operation, rising temperature, excess vibration, pressure
-instability, RPM variation, and simultaneous anomalies. Inspect `GET /api/v1/simulation/status`
-in `/docs` after authorizing. Live subscribers can use `ws://localhost:8000/ws/dashboard` for all
-readings or `ws://localhost:8000/ws/machines/{machine_id}` for a single machine. Both require the
-access token as a `?token=` query parameter.
-
-## Phase 4 machine learning
-
-The prediction service begins untrained. Place a compatible, licensed AI4I-style CSV in `datasets/`,
-rebuild the backend, and call `POST /api/v1/ml/train` as an administrator with its filename. The API
-stores the model plus reproducible dataset fingerprint and evaluation metrics in `trained_models/`.
-Use `GET /api/v1/ml/models/latest` to confirm its state. The prediction endpoint returns a failure
-probability and random-forest tree-spread uncertainty; neither is a guaranteed failure or remaining
-useful-life estimate.
-
-## Phase 5 anomaly detection and alerts
-
-After at least 20 normal M-001 readings exist, call `POST /api/v1/anomaly-detector/train` as an
-administrator. The Isolation Forest then evaluates every incoming simulator reading across
-temperature, vibration, pressure, and RPM. Detected anomalies are persisted and are available from
-`GET /api/v1/anomalies`. Alerts are created at most once per active machine condition and can be
-reviewed with `GET /api/v1/alerts`.
-
-## Documentation
-
-- `docs/architecture.md` — system architecture and module boundaries
-- `docs/database-schema.md` — PostgreSQL data model
-- `docs/api-design.md` — API surface and conventions
-- `docs/ml-pipeline.md` — model training and serving design
-- `docs/roadmap.md` — phased implementation plan

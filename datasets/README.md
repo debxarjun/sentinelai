@@ -1,15 +1,8 @@
-# Predictive-maintenance datasets
+# Bundled training data
 
-Place a CSV dataset in this directory before training a model. The Phase 4 training service supports
-the AI4I 2020 field names by default:
+`ai4i2020.csv` is the AI4I 2020 Predictive Maintenance Dataset from the UCI Machine Learning Repository. UCI describes it as synthetic data reflecting predictive-maintenance scenarios and provides 10,000 records. SentinelAI uses the five numeric process features and the `Machine failure` label to train its demo failure-risk classifier.
 
-- `Air temperature [K]`
-- `Process temperature [K]`
-- `Rotational speed [rpm]`
-- `Torque [Nm]`
-- `Tool wear [min]`
-- `Machine failure` (the default target column)
+Citation: Matzka, S. (2020). AI4I 2020 Predictive Maintenance Dataset. UCI Machine Learning Repository. [https://doi.org/10.24432/C5HS5C](https://doi.org/10.24432/C5HS5C)
 
-The dataset is deliberately not included in the repository. Record its origin and licence before
-using it in a presentation or deployment. Training writes a versioned evaluation report alongside
-the persisted model in `trained_models/`.
+License: Creative Commons Attribution 4.0 International (CC BY 4.0). This copy is redistributed with attribution. See the [UCI dataset page](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset) for the dataset description, licence, and citation details.
+
