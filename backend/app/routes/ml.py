@@ -24,7 +24,13 @@ Administrator = Annotated[object, Depends(require_roles("administrator"))]
 @router.get("/models/latest", response_model=ModelStatusResponse)
 def get_model_status(_: AuthenticatedUser) -> ModelStatusResponse:
     report = model_service.get_report()
-    return ModelStatusResponse(trained=report is not None, report=report)
+    if model_service.model_path.is_file() and report is not None:
+        return ModelStatusResponse(trained=True, report=report)
+    try:
+        report = model_service.ensure_default_model().__dict__
+    except (FileNotFoundError, ValueError) as error:
+        return ModelStatusResponse(trained=False, report=report, detail=str(error))
+    return ModelStatusResponse(trained=True, report=report)
 
 
 @router.post("/train", response_model=ModelStatusResponse, status_code=status.HTTP_201_CREATED)
@@ -42,11 +48,14 @@ def train_model(payload: TrainModelRequest, _: Administrator) -> ModelStatusResp
 def predict_failure(payload: FailureFeatureVector, _: AuthenticatedUser) -> PredictionResponse:
     features = dict(zip(AI4I_FEATURE_COLUMNS, payload.model_dump().values(), strict=True))
     try:
+        if not model_service.model_path.is_file():
+            model_service.ensure_default_model()
         probability, uncertainty, model_version = model_service.predict(features)
-    except FileNotFoundError as error:
+    except (FileNotFoundError, ValueError) as error:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
     return PredictionResponse(
         failure_probability=probability,
         uncertainty_stddev=uncertainty,
         model_version=model_version,
     )
+

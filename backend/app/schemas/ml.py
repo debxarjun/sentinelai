@@ -11,6 +11,7 @@ class TrainModelRequest(BaseModel):
 class ModelStatusResponse(BaseModel):
     trained: bool
     report: dict | None = None
+    detail: str | None = None
 
 
 class FailureFeatureVector(BaseModel):
@@ -27,3 +28,4 @@ class PredictionResponse(BaseModel):
     model_version: str
     estimate_scope: Literal["model_estimate_not_guaranteed"] = "model_estimate_not_guaranteed"
     note: str = "This is a model estimate, not a guaranteed failure or remaining-useful-life prediction."
+

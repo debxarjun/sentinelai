@@ -54,6 +54,7 @@ export type FailurePrediction = {
 
 export type FailureModelStatus = {
   trained: boolean;
+  detail?: string | null;
   report: {
     model_version: string;
     trained_at: string;

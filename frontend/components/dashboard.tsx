@@ -76,8 +76,9 @@ function FailureRiskPanel({ token }: { token: string }) {
       {model.error && <p className="error">{model.error.message}</p>}
       <form className="risk-form" onSubmit={submit}>
         {fields.map((field) => <label key={field.key}>{field.label}<span className="input-with-unit"><input type="number" min={field.min} max={field.max} step={field.step} required value={inputs[field.key]} onChange={(event) => setInputs((current) => ({ ...current, [field.key]: event.target.value }))} /><small>{field.unit}</small></span></label>)}
-        <button type="submit" disabled={!model.data?.trained || prediction.isPending}>{prediction.isPending ? "Estimating…" : "Estimate failure risk"}</button>
+        <button type="submit" disabled={prediction.isPending}>{prediction.isPending ? "Estimating…" : model.data?.trained ? "Estimate failure risk" : "Initialize model and estimate"}</button>
       </form>
+      {model.data?.detail && <p className="error">The model could not initialize: {model.data.detail}</p>}
       {prediction.error && <p className="error">{prediction.error.message}</p>}
     </article>
     <article className="panel prediction-panel">
